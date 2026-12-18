@@ -1,0 +1,11 @@
+{
+  "auto-handoff": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 -B hooks/quota_guard.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

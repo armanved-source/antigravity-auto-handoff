@@ -1,0 +1,4 @@
+{
+  "name": "auto-handoff",
+  "description": "Automatically hands off long Antigravity chats into a fresh conversation at a transcript size threshold to save quota and keep context clean."
+}
