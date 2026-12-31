@@ -1,4 +1,13 @@
 {
   "name": "auto-handoff",
-  "description": "Automatically hands off long Antigravity chats into a fresh conversation at a transcript size threshold to save quota and keep context clean."
+  "displayName": "Auto-Handoff & Quota Guard",
+  "version": "2.0.0",
+  "description": "Token-aware Stop hook and zero-dependency CLI that cleanly hands off long Antigravity chats into a fresh pinned Orchestrator conversation, archiving the old one to save quota.",
+  "logo": "assets/logo.svg",
+  "repository": "https://github.com/armanved-source/antigravity-auto-handoff",
+  "suggestedPrompts": [
+    "Inspect my current chat context size and check if a handoff is recommended",
+    "Perform a clean handoff of this conversation into a fresh pinned chat",
+    "Split this multi-front sprint with auto-swarm and keep worker models lean"
+  ]
 }
