@@ -317,6 +317,28 @@ class TestAutoHandoffCLI(unittest.TestCase):
             self.assertNotEqual(rc, 0)
             self.assertIn("Secret guard", err)
 
+    def test_rejects_forbidden_model_aliases(self):
+        with FakeConversationServer() as srv:
+            self._seed_top(srv)
+            for bad_model in ("pro", "PRO", "", "   ", "flash", "flash_lite"):
+                rc, out, _ = self._run_cli(
+                    srv,
+                    [
+                        "--dry-run",
+                        "--from-cid",
+                        "top-1",
+                        "--handoff-file",
+                        str(self.clean_hf),
+                        "--model",
+                        bad_model,
+                    ],
+                )
+                self.assertEqual(rc, 2, f"Expected rc=2 for model={bad_model!r}, got {rc}: {out}")
+                res = json.loads(out)
+                self.assertFalse(res["ok"])
+                self.assertIn("explicit model ID", res["error"])
+            self.assertEqual(srv.created_payloads, [])
+
     def test_full_handoff_preserves_metadata_and_falls_back_model(self):
         with FakeConversationServer(reject_models={"gemini-pro-orchestrator-neon"}) as srv:
             self._seed_top(srv)
@@ -336,11 +358,12 @@ class TestAutoHandoffCLI(unittest.TestCase):
             self.assertEqual(rc, 0, err)
             res = json.loads(out)
             self.assertTrue(res["ok"])
-            self.assertEqual(res["model_used"], "gemini-pro-orchestrator")
+            self.assertEqual(res["model_used"], "gemini-4-neon-high")
             self.assertIn("conversation://new-conv-1", res["link"])
 
-            # Verify fallback attempt order
-            self.assertEqual([p["model"] for p in srv.created_payloads], ["gemini-pro-orchestrator-neon", "gemini-pro-orchestrator"])
+            # Verify explicit fallback attempt order (never falls back to "pro")
+            self.assertEqual([p["model"] for p in srv.created_payloads], ["gemini-pro-orchestrator-neon", "gemini-4-neon-high"])
+            self.assertNotIn("pro", [p["model"] for p in srv.created_payloads])
             self.assertIn("Continue executing the next step", srv.created_payloads[-1]["prompt"][0]["text"])
 
             # Verify new chat received pinned/starred/group/tags and old chat was unpinned+archived

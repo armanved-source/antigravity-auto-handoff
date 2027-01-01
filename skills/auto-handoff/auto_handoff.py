@@ -3,8 +3,9 @@
 Uses the local Antigravity ConversationService HTTP+JSON API:
 - Rejects child/subagent and `/btw` side conversations.
 - Scans the handoff markdown file for common API keys/private keys before creating a chat.
-- Creates a new conversation in the same project (defaulting to `gemini-pro-orchestrator-neon`
-  with automatic fallback to `gemini-pro-orchestrator` -> `pro`).
+- Creates a new conversation in the same project using an explicit model ID
+  (defaulting to `gemini-pro-orchestrator-neon` with explicit fallback to `gemini-4-neon-high`;
+  never passes `"pro"` or omits `model`, which triggers the `gemini-helium-tiered-xhigh` bug).
 - Preserves pin/star/group/tags metadata on the new chat and unpins + archives the old chat.
 - Supports `--inspect` and `--dry-run`.
 """
@@ -20,8 +21,24 @@ import urllib.error
 import urllib.request
 
 DEFAULT_MODEL = "gemini-pro-orchestrator-neon"
-MODEL_FALLBACKS = ("gemini-pro-orchestrator", "pro")
+MODEL_FALLBACKS = ("gemini-4-neon-high",)
+FORBIDDEN_MODEL_ALIASES = frozenset({"", "pro", "flash", "flash_lite"})
+EXPLICIT_MODEL_HINT = (
+    "gemini-pro-orchestrator-neon, gemini-4-neon-high, gemini-4-neon-xhigh, "
+    "gemini-4-carbon-high, gemini-helium-high, gemini-helium-medium, gemini-helium-xhigh"
+)
 TAIL_BYTES = 262_144
+
+
+def validate_explicit_model(model: str) -> str:
+    cleaned = model.strip()
+    if cleaned.lower() in FORBIDDEN_MODEL_ALIASES:
+        raise ValueError(
+            f"Refusing model={model!r} in CreateConversation: tier alias 'pro' (or omitted model) "
+            f"silently routes to gemini-helium-tiered-xhigh and sticks on Helium. "
+            f"Pass an explicit model ID instead (e.g. {EXPLICIT_MODEL_HINT})."
+        )
+    return cleaned
 
 SECRET_PATTERNS = (
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
@@ -132,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--model",
         default=os.environ.get("AUTO_HANDOFF_MODEL", DEFAULT_MODEL),
-        help=f"Model ID or alias for the new chat (default: {DEFAULT_MODEL})",
+        help=f"Explicit model ID for the new chat (default: {DEFAULT_MODEL}; aliases like 'pro' are rejected)",
     )
     parser.add_argument("--no-pin", action="store_true", help="Do not pin the new conversation")
     parser.add_argument("--no-unpin-old", action="store_true", help="Do not unpin the old conversation")
@@ -216,6 +233,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     check_handoff_no_secrets(handoff_path)
 
+    try:
+        explicit_model = validate_explicit_model(args.model)
+    except ValueError as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
+        return 2
+
     existing_tags = list(dict.fromkeys([*(ann.get("tags") or []), *(meta.get("tags") or []), "auto-handoff"]))
     prompt_text = build_initial_prompt(
         handoff_path,
@@ -225,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     create_payload: dict = {
         "title": new_title,
-        "model": args.model,
+        "model": explicit_model,
         "tags": existing_tags,
         "prompt": [{"text": prompt_text}],
     }
@@ -268,8 +291,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    model_used = args.model
-    fallbacks = [m for m in MODEL_FALLBACKS if m != args.model]
+    model_used = explicit_model
+    fallbacks = [m for m in MODEL_FALLBACKS if m != explicit_model]
     while True:
         try:
             created = api_call("CreateConversation", create_payload)

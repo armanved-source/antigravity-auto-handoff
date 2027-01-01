@@ -37,7 +37,8 @@ description: >-
      --continue-immediately
    ```
    - Omit `--continue-immediately` (or pass `--next-prompt "..."`) when the new chat should wait for the user.
-   - The CLI validates there are no leaked secrets, rejects child/subagent/`/btw` chats, creates the new chat in the same project, preserves `pinned`/`starred`/`conversationGroupId`/`tags`, and unpins + archives the old chat.
+   - **Always pass an explicit model ID** (default `gemini-pro-orchestrator-neon`, explicit fallback `gemini-4-neon-high`). **NEVER** pass `"model": "pro"` or omit `model` in `CreateConversation` — due to an Antigravity bug, `"pro"` silently routes to `gemini-helium-tiered-xhigh` and sticks on Helium even after switching in the UI.
+   - The CLI validates there are no leaked secrets, blocks forbidden aliases (`pro`/`flash`/`flash_lite`/empty), rejects child/subagent/`/btw` chats, creates the new chat in the same project, preserves `pinned`/`starred`/`conversationGroupId`/`tags`, and unpins + archives the old chat.
 
 3. **Close the old conversation in one short message:**
    Include the clickable link returned by the CLI (`[Continue in new chat](conversation://<new-cid>)`), the handoff file path, and the resolved `model_used`.

@@ -1,7 +1,7 @@
 {
   "name": "auto-handoff",
   "displayName": "Auto-Handoff & Quota Guard",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Token-aware Stop hook and zero-dependency CLI that cleanly hands off long Antigravity chats into a fresh pinned Orchestrator conversation, archiving the old one to save quota.",
   "logo": "assets/logo.svg",
   "repository": "https://github.com/armanved-source/antigravity-auto-handoff",

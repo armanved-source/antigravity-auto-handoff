@@ -34,7 +34,10 @@ By default, `swarm add` runs every worker on the coordinator's model, which
 burns quota quickly. Always assign models explicitly:
 
 1. Call `swarm{action:"models"}` first to inspect live `quota_remaining` and
-   valid model names.
+   valid model names. **Never pass `"pro"` or omit `model`** in
+   `CreateConversation`, `swarm`, or `invoke_subagent` (the `"pro"` alias
+   silently launches `gemini-helium-tiered-xhigh` and sticks on Helium) — always
+   specify an explicit model ID or exact model name.
 2. **Coordinator (you):** stay on `Orchestrator (Neon)` (or the chat's active
    model); split work, judge results, and merge — avoid writing large code inline.
 3. **Author workers (3–4 max):** `model: "Gemini Helium (High)"`,
